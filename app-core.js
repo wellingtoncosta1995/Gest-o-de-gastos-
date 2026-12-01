@@ -77,7 +77,7 @@ else{
   document.getElementById('carregando').style.display='none';mostrarLogin();
   document.getElementById('login-erro').textContent='Não foi possível conectar. Verifique sua internet e recarregue o app.';
 }
-function mostrarLogin(){gastos=[];dividas=[];metas=[];cartoes=[];contas=[];orcamentos=[];assinaturas=[];document.body.classList.remove('mf-modal-open');document.getElementById('tela-bloqueio').style.display='none';document.getElementById('estado-dados').hidden=true;document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));document.getElementById('tela-login').classList.add('active');document.getElementById('tabbar').style.display='none';document.querySelectorAll('.modal-fundo').forEach(m=>m.classList.remove('aberto'));document.getElementById('perfil-popup').classList.remove('aberto')}
+function mostrarLogin(){gastos=[];dividas=[];metas=[];cartoes=[];contas=[];orcamentos=[];assinaturas=[];document.body.classList.remove('mf-modal-open');document.getElementById('tela-bloqueio')?.style.setProperty('display','none');document.getElementById('estado-dados').hidden=true;document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));document.getElementById('tela-login').classList.add('active');document.getElementById('tabbar').style.display='none';document.querySelectorAll('.modal-fundo').forEach(m=>m.classList.remove('aberto'));document.getElementById('perfil-popup').classList.remove('aberto')}
 async function mostrarApp(){
   document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
   document.getElementById('tela-resumo').classList.add('active');
