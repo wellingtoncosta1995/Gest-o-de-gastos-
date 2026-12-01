@@ -3,7 +3,7 @@
   'use strict';
   const $=id=>document.getElementById(id);
   const feedback=(msg,ok=false)=>{const el=$('login-erro');if(!el)return;el.textContent=msg;el.style.color=ok?'var(--sage)':'var(--rust)'};
-  function passkeysAvailable(){return !!(window.PublicKeyCredential&&window.isSecureContext&&window.sb?.auth?.signInWithPasskey)}
+  function passkeysAvailable(){return !!(window.PublicKeyCredential&&window.isSecureContext&&(typeof sb!=='undefined'&&sb?.auth)?.signInWithPasskey)}
   function refresh(){
     const b=$('btn-passkey-login');
     if(b)b.hidden=!passkeysAvailable();
@@ -13,7 +13,7 @@
     const b=$('btn-passkey-login');if(b){b.disabled=true;b.textContent='Aguardando Face ID…'}
     feedback('');
     try{
-      const {error}=await window.sb.auth.signInWithPasskey();
+      const {error}=await sb.auth.signInWithPasskey();
       if(error)throw error;
       feedback('Acesso confirmado.',true);
     }catch(e){
@@ -27,7 +27,7 @@
     if(!email||!$('login-email').checkValidity()){feedback('Digite seu e-mail para receber o link de recuperação.');$('login-email')?.focus();return}
     const b=$('btn-recuperar-senha');if(b)b.disabled=true;
     try{
-      const {error}=await window.sb.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname});
+      const {error}=await sb.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname});
       if(error)throw error;
       feedback('Se o e-mail estiver cadastrado, você receberá um link para redefinir a senha.',true);
     }catch(e){feedback(e?.message||'Não foi possível enviar o e-mail de recuperação.')}
