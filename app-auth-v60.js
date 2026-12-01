@@ -35,6 +35,24 @@
   };
   const original=window.abrirPerfil;
   if(typeof original==='function')window.abrirPerfil=function(){original();const b=$('btn-biometria');if(b)b.hidden=!passkeysAvailable();const note=$('nota-biometria');if(note&&!passkeysAvailable())note.textContent='Acesso por biometria disponível em navegadores compatíveis e após ativar Passkeys no Supabase.'};
+
+  function recoveryModal(){
+    if($('mf-recovery-modal'))return;
+    const wrap=document.createElement('div');wrap.id='mf-recovery-modal';wrap.className='modal-fundo aberto';
+    wrap.innerHTML='<div class="modal-cartao" role="dialog" aria-modal="true" aria-labelledby="mf-recovery-title"><h3 id="mf-recovery-title">Criar nova senha</h3><p style="color:var(--ink-soft);font-size:13px">Escolha uma senha com pelo menos 6 caracteres.</p><div class="campo"><label for="mf-new-password">Nova senha</label><input id="mf-new-password" type="password" autocomplete="new-password" minlength="6"></div><div class="campo"><label for="mf-confirm-password">Confirmar senha</label><input id="mf-confirm-password" type="password" autocomplete="new-password" minlength="6"></div><div class="erro" id="mf-recovery-error" role="alert"></div><button class="modal-salvar" id="mf-recovery-submit" type="button">Salvar nova senha</button></div>';
+    document.body.append(wrap);
+    $('mf-recovery-submit').addEventListener('click',async()=>{
+      const p=$('mf-new-password').value,q=$('mf-confirm-password').value,err=$('mf-recovery-error'),btn=$('mf-recovery-submit');
+      if(p.length<6){err.textContent='A senha precisa ter pelo menos 6 caracteres.';return}
+      if(p!==q){err.textContent='As senhas não são iguais.';return}
+      btn.disabled=true;btn.textContent='Salvando…';
+      try{const {error}=await sb.auth.updateUser({password:p});if(error)throw error;wrap.remove();alert('Senha atualizada com sucesso.')}
+      catch(e){err.textContent=e?.message||'Não foi possível atualizar a senha.'}
+      finally{btn.disabled=false;btn.textContent='Salvar nova senha'}
+    });
+    $('mf-new-password').focus();
+  }
+  if(typeof sb!=='undefined'&&sb?.auth)sb.auth.onAuthStateChange(event=>{if(event==='PASSWORD_RECOVERY')setTimeout(recoveryModal,0)});
   // Remove the old local-only WebAuthn marker; it was not a server-verified login.
   try{for(let i=localStorage.length-1;i>=0;i--){const k=localStorage.key(i);if(k&&k.startsWith('biometria-ativa-'))localStorage.removeItem(k)}}catch(e){}
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',refresh);else refresh();
