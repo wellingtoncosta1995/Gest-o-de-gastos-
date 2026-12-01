@@ -1,4 +1,4 @@
-const SUPABASE_URL="https://lcuaphodobwotxplcskn.supabase.co",SUPABASE_KEY="sb_publishable_30RHQ3b_M9lS0rsUb8DXzA_wY435XUk",sb=window.supabase?.createClient(SUPABASE_URL,SUPABASE_KEY)||null;
+const SUPABASE_URL="https://lcuaphodobwotxplcskn.supabase.co",SUPABASE_KEY="sb_publishable_30RHQ3b_M9lS0rsUb8DXzA_wY435XUk",sb=window.supabase?.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{experimental:{passkey:true}}})||null;
 let gastos=[],dividas=[],metas=[],cartoes=[],contas=[],orcamentos=[],assinaturas=[],modoCadastro=false,usuarioAtual=null,catChartInst=null,trendChartInst=null;
 const TIPOS_CONTA={corrente:'Conta corrente',poupanca:'Poupança',investimento:'Investimento',carteira_digital:'Carteira digital'};
 const CATEGORIAS_PADRAO=['Moradia','Alimentação','Transporte','Contas fixas','Cartão de crédito','Lazer','Saúde','Outros'];
@@ -77,9 +77,8 @@ else{
   document.getElementById('carregando').style.display='none';mostrarLogin();
   document.getElementById('login-erro').textContent='Não foi possível conectar. Verifique sua internet e recarregue o app.';
 }
-function mostrarLogin(){gastos=[];dividas=[];metas=[];cartoes=[];contas=[];orcamentos=[];assinaturas=[];document.body.classList.remove('mf-modal-open');document.getElementById('tela-bloqueio').style.display='none';document.getElementById('estado-dados').hidden=true;document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));document.getElementById('tela-login').classList.add('active');document.getElementById('tabbar').style.display='none';document.querySelectorAll('.modal-fundo').forEach(m=>m.classList.remove('aberto'));document.getElementById('perfil-popup').classList.remove('aberto')}
+function mostrarLogin(){gastos=[];dividas=[];metas=[];cartoes=[];contas=[];orcamentos=[];assinaturas=[];document.body.classList.remove('mf-modal-open');document.getElementById('tela-bloqueio')?.style.setProperty('display','none');document.getElementById('estado-dados').hidden=true;document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));document.getElementById('tela-login').classList.add('active');document.getElementById('tabbar').style.display='none';document.querySelectorAll('.modal-fundo').forEach(m=>m.classList.remove('aberto'));document.getElementById('perfil-popup').classList.remove('aberto')}
 async function mostrarApp(){
-  if(biometriaAtiva()){const ok=await verificarBiometria();if(!ok){alert('Não foi possível confirmar sua biometria. Entre novamente com e-mail e senha.');await sb.auth.signOut();return}}
   document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
   document.getElementById('tela-resumo').classList.add('active');
   document.getElementById('tabbar').style.display='flex';
@@ -167,15 +166,26 @@ document.addEventListener('click',e=>{
   document.querySelectorAll('.swipe-inner.aberto').forEach(el=>{el.style.transform='';el.classList.remove('aberto')});
 });
 
-function abrirPerfil(){const p=usuarioAtual?.user_metadata?.perfil||{};document.getElementById('perfil-nome').value=p.nome||'';document.getElementById('perfil-telefone').value=p.telefone||'';document.getElementById('perfil-renda').value=p.renda||'';document.getElementById('perfil-objetivo').value=p.objetivo||'';document.getElementById('perfil-modal-email').textContent=usuarioAtual?.email||'';atualizarFotoPerfil();const b=document.getElementById('btn-biometria');b.style.display=window.PublicKeyCredential&&location.hostname?'block':'none';document.getElementById('nota-biometria').textContent=biometriaAtiva()?'Biometria ativa neste aparelho. O Face ID será solicitado ao abrir o app.':window.PublicKeyCredential&&location.hostname?'Ative o Face ID/biometria deste aparelho após salvar. Seus dados biométricos não são enviados ao app.':'A biometria só pode ser ativada quando o app estiver publicado em HTTPS.';const bn=document.getElementById('btn-notificacoes');if(bn)bn.style.display=('serviceWorker'in navigator&&'PushManager'in window)?'block':'none';abrirModal('modal-perfil')}
+function abrirPerfil(){const p=usuarioAtual?.user_metadata?.perfil||{};document.getElementById('perfil-nome').value=p.nome||'';document.getElementById('perfil-telefone').value=p.telefone||'';document.getElementById('perfil-renda').value=p.renda||'';document.getElementById('perfil-objetivo').value=p.objetivo||'';document.getElementById('perfil-modal-email').textContent=usuarioAtual?.email||'';atualizarFotoPerfil();const b=document.getElementById('btn-biometria');b.style.display=window.PublicKeyCredential&&sb?.auth?.registerPasskey?'block':'none';document.getElementById('nota-biometria').textContent=biometriaAtiva()?'Chave de acesso cadastrada neste aparelho.':'Cadastre uma chave de acesso para entrar usando Face ID, Touch ID ou a biometria/PIN do aparelho. A verificação é feita pelo Supabase Auth.';const bn=document.getElementById('btn-notificacoes');if(bn)bn.style.display=('serviceWorker'in navigator&&'PushManager'in window)?'block':'none';abrirModal('modal-perfil')}
 async function salvarPerfil(){if(!usuarioAtual)return;const perfil={nome:document.getElementById('perfil-nome').value.trim(),telefone:document.getElementById('perfil-telefone').value.trim(),renda:document.getElementById('perfil-renda').value.trim(),objetivo:document.getElementById('perfil-objetivo').value.trim()},r=await sb.auth.updateUser({data:{...usuarioAtual.user_metadata,perfil}});if(informarErro(r.error,'salvar seu perfil'))return;usuarioAtual=r.data.user;atualizarFotoPerfil();alert('Perfil salvo com sucesso.');fecharModal('modal-perfil')}
-function bytesAleatorios(){const b=new Uint8Array(32);crypto.getRandomValues(b);return b}
-async function ativarBiometria(){if(!usuarioAtual||!window.PublicKeyCredential||!location.hostname){alert('A biometria estará disponível no link publicado do app.');return}try{await navigator.credentials.create({publicKey:{challenge:bytesAleatorios(),rp:{name:'Gestão de Gastos',id:location.hostname},user:{id:new TextEncoder().encode(usuarioAtual.id),name:usuarioAtual.email||usuarioAtual.id,displayName:usuarioAtual.user_metadata?.perfil?.nome||usuarioAtual.email||'Usuário'},pubKeyCredParams:[{type:'public-key',alg:-7},{type:'public-key',alg:-257}],authenticatorSelection:{residentKey:'required',userVerification:'required'},timeout:60000}});localStorage.setItem(chaveBiometria(),'true');alert('Biometria ativada neste aparelho. Na próxima abertura, use o Face ID para desbloquear o app.');fecharModal('modal-perfil')}catch(e){console.error(e);alert('A biometria não foi ativada. Verifique se o Face ID está configurado neste aparelho.')}}
-async function verificarBiometria(){try{await navigator.credentials.get({publicKey:{challenge:bytesAleatorios(),rpId:location.hostname,userVerification:'required',timeout:60000}});return true}catch(e){return false}}
+async function ativarBiometria(){
+  if(!usuarioAtual||!sb?.auth?.registerPasskey){alert('O acesso por Face ID ainda não está disponível neste projeto.');return}
+  const b=document.getElementById('btn-biometria');if(b){b.disabled=true;b.textContent='Configurando…'}
+  try{
+    const {data,error}=await sb.auth.registerPasskey();
+    if(error)throw error;
+    localStorage.setItem(chaveBiometria(),'true');
+    const note=document.getElementById('nota-biometria');
+    if(note)note.textContent='Chave de acesso cadastrada. Na próxima entrada, use “Entrar com Face ID / biometria”.';
+    if(b)b.textContent='Face ID / biometria ativados';
+    alert('Face ID/biometria cadastrados com segurança. Saia da conta e use o botão de acesso biométrico para testar.');
+  }catch(e){console.error(e);alert(e?.message?.includes('passkey_disabled')?'Ative Passkeys em Supabase > Authentication > Passkeys e tente novamente.':'Não foi possível cadastrar a biometria. Confirme seu e-mail e verifique se o aparelho oferece passkeys.')}
+  finally{if(b)b.disabled=false}
+}
+async function verificarBiometria(){return false}
 let travado=false;
-function mostrarBloqueio(){travado=true;document.getElementById('tela-bloqueio').style.display='flex';tentarDesbloquear()}
-async function tentarDesbloquear(){const ok=await verificarBiometria();if(ok){travado=false;document.getElementById('tela-bloqueio').style.display='none'}}
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&usuarioAtual&&biometriaAtiva()&&!travado)mostrarBloqueio()});
+function mostrarBloqueio(){travado=false;const el=document.getElementById('tela-bloqueio');if(el)el.style.display='none'}
+async function tentarDesbloquear(){return false}
 
 const VAPID_PUBLIC_KEY='BOlsqHdImQ2kMW6ZZx8qS7LToRNGwis9cZ07b6K7p8P13iuWrsYRVT9jDX7TF3UCTtKSzEMO-hSm9DqyVz0-l8Q';
 function urlBase64ToUint8Array(base64String){const padding='='.repeat((4-base64String.length%4)%4);const base64=(base64String+padding).replace(/-/g,'+').replace(/_/g,'/');const rawData=atob(base64);const outputArray=new Uint8Array(rawData.length);for(let i=0;i<rawData.length;++i)outputArray[i]=rawData.charCodeAt(i);return outputArray}
